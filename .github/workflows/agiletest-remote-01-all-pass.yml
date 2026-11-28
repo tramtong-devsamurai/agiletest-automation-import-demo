@@ -1,0 +1,27 @@
+# Kịch bản 1 (HAPPY PATH): chạy cả 7 framework, test pass, upload vào Test Execution.
+# Kỳ vọng AgileTest: execution nhận kết quả PASS cho các test V5-127, V5-128...
+name: "Remote 01 - All frameworks pass"
+
+on:
+  workflow_dispatch:
+    inputs:
+      PROJECT_KEY:
+        description: "Project key"
+        required: true
+        default: "V5"
+      TEST_EXECUTION_KEY:
+        description: "Test execution key"
+        required: true
+
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [behave, cucumber, junit, robot, nunit, xunit, testng]
+    uses: ./.github/workflows/agiletest-reusable.yml
+    secrets: inherit
+    with:
+      framework: ${{ matrix.framework }}
+      project_key: ${{ inputs.PROJECT_KEY }}
+      test_execution_key: ${{ inputs.TEST_EXECUTION_KEY }}

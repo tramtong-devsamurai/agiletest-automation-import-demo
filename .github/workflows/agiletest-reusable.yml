@@ -1,0 +1,143 @@
+# Workflow dùng chung (reusable) cho tất cả kịch bản Trigger remote của AgileTest.
+# Không tự chạy; chỉ được gọi bởi các workflow agiletest-remote-*.yml
+name: AgileTest reusable runner
+
+on:
+  workflow_call:
+    inputs:
+      framework:
+        description: "behave | cucumber | junit | robot | nunit | xunit | testng"
+        type: string
+        required: true
+      project_key:
+        type: string
+        required: true
+      test_execution_key:
+        type: string
+        required: false
+        default: ""
+      inject_failure:
+        description: "Sửa expected result để test FAIL thật (chỉ behave/cucumber)"
+        type: boolean
+        default: false
+      bad_credentials:
+        description: "Dùng CLIENT_SECRET sai để ép bước upload lỗi"
+        type: boolean
+        default: false
+      sleep_seconds:
+        description: "Giữ job chạy lâu (test trạng thái running / cancel / timeout)"
+        type: number
+        default: 0
+      timeout_minutes:
+        type: number
+        default: 15
+
+jobs:
+  run:
+    name: ${{ inputs.framework }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    env:
+      FRAMEWORK: ${{ inputs.framework }}
+      PROJECT_KEY: ${{ inputs.project_key }}
+      TEST_EXECUTION_KEY: ${{ inputs.test_execution_key }}
+      BASE_URL: ${{ vars.BASE_URL }}
+      BASE_AUTH_URL: ${{ vars.BASE_AUTH_URL }}
+      CLIENT_ID: ${{ secrets.CLIENT_ID }}
+      CLIENT_SECRET: ${{ inputs.bad_credentials && 'invalid-secret' || secrets.CLIENT_SECRET }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -e
+          echo "framework=$FRAMEWORK project=$PROJECT_KEY execution=${TEST_EXECUTION_KEY:-<none>}"
+          [[ "$FRAMEWORK" =~ ^(behave|cucumber|junit|robot|nunit|xunit|testng)$ ]] || { echo "::error::Framework không hợp lệ: $FRAMEWORK"; exit 1; }
+          [[ "$PROJECT_KEY" =~ ^[A-Z][A-Z0-9]+$ ]] || { echo "::error::PROJECT_KEY không hợp lệ: '$PROJECT_KEY'"; exit 1; }
+          if [ -n "$TEST_EXECUTION_KEY" ]; then
+            [[ "$TEST_EXECUTION_KEY" =~ ^[A-Z][A-Z0-9]+-[0-9]+$ ]] || { echo "::error::TEST_EXECUTION_KEY không hợp lệ: '$TEST_EXECUTION_KEY'"; exit 1; }
+          fi
+          for v in BASE_URL BASE_AUTH_URL CLIENT_ID CLIENT_SECRET; do
+            [ -n "${!v}" ] || { echo "::error::Thiếu cấu hình $v (vars/secrets)"; exit 1; }
+          done
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: contains(fromJSON('["behave","robot"]'), inputs.framework)
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        if: contains(fromJSON('["cucumber","junit"]'), inputs.framework)
+        with:
+          node-version: 20
+
+      - uses: actions/setup-dotnet@v4
+        if: contains(fromJSON('["nunit","xunit"]'), inputs.framework)
+
+      - uses: actions/setup-java@v4
+        if: inputs.framework == 'testng'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Inject failing assertion
+        if: inputs.inject_failure && contains(fromJSON('["behave","cucumber"]'), inputs.framework)
+        run: sed -i 's/should return 3/should return 99/' "$FRAMEWORK/features/calculate.feature"
+
+      - name: Sleep
+        if: inputs.sleep_seconds > 0
+        run: sleep ${{ inputs.sleep_seconds }}
+
+      - name: Run tests
+        id: tests
+        continue-on-error: true   # vẫn upload report khi test fail
+        run: |
+          case "$FRAMEWORK" in
+            behave)   pip install -r behave/requirements.txt
+                      behave behave/features -f json -o reports/behave-report.json ;;
+            cucumber) yarn && yarn cucumber-test ;;
+            junit)    yarn && yarn junit-test ;;
+            robot)    pip install -r robot/requirements.txt && robot -A robot/robot.config ;;
+            nunit)    cd nunit.test && dotnet restore && dotnet test --logger "nunit;LogFilePath=../reports/nunit-report.xml" ;;
+            xunit)    cd xunit.test && dotnet restore && dotnet test --logger "xunit;LogFilePath=../reports/xunit-report.xml" ;;
+            testng)   cd testng.test && mvn test ;;
+          esac
+
+      - name: Upload report to artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.framework }}-report
+          path: reports/
+          if-no-files-found: warn
+
+      - name: Upload report to AgileTest
+        id: upload
+        run: |
+          case "$FRAMEWORK" in
+            behave)  F=behave-report.json ;;
+            cucumber) F=cucumber-report.json ;;
+            junit)   F=junit-report.xml ;;
+            robot)   F=robot-report.xml ;;
+            nunit)   F=nunit-report.xml ;;
+            xunit)   F=xunit-report.xml ;;
+            testng)  F=testng-results.xml ;;
+          esac
+          EXTRA=()
+          [ -n "$TEST_EXECUTION_KEY" ] && EXTRA+=(--test-execution-key "$TEST_EXECUTION_KEY")
+          docker run --rm \
+            -e AGILETEST_BASE_URL="$BASE_URL" \
+            -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
+            -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
+            -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
+            -v "${{ github.workspace }}/reports:/reports" \
+            ghcr.io/agiletestapp/agiletest-cli:latest \
+            test-execution import --framework-type "$FRAMEWORK" \
+            --project-key "$PROJECT_KEY" "${EXTRA[@]}" \
+            "/reports/$F"
+
+      - name: Fail job if tests failed
+        if: always() && steps.tests.outcome == 'failure'
+        run: |
+          echo "::error::Test của $FRAMEWORK bị fail (report đã được upload)"
+          exit 1

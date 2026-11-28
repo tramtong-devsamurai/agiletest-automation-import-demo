@@ -1,0 +1,28 @@
+# Kịch bản 2 (PHÂN LOẠI THEO FRAMEWORK): chỉ chạy 1 framework được chọn.
+# Dùng để kiểm tra Trigger remote truyền đúng input và import đúng định dạng report.
+name: "Remote 02 - Single framework"
+
+on:
+  workflow_dispatch:
+    inputs:
+      PROJECT_KEY:
+        description: "Project key"
+        required: true
+        default: "V5"
+      TEST_EXECUTION_KEY:
+        description: "Test execution key"
+        required: true
+      FRAMEWORK:
+        description: "Framework"
+        type: choice
+        default: behave
+        options: [behave, cucumber, junit, robot, nunit, xunit, testng]
+
+jobs:
+  run:
+    uses: ./.github/workflows/agiletest-reusable.yml
+    secrets: inherit
+    with:
+      framework: ${{ inputs.FRAMEWORK }}
+      project_key: ${{ inputs.PROJECT_KEY }}
+      test_execution_key: ${{ inputs.TEST_EXECUTION_KEY }}

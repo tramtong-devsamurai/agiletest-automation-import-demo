@@ -1,0 +1,26 @@
+# Kịch bản 3 (TEST FAIL): test thật sự fail (behave + cucumber), report VẪN được upload.
+# Kỳ vọng: workflow run = failure, nhưng AgileTest execution nhận kết quả FAIL (không phải trống).
+name: "Remote 03 - Tests fail but report uploaded"
+
+on:
+  workflow_dispatch:
+    inputs:
+      PROJECT_KEY:
+        required: true
+        default: "V5"
+      TEST_EXECUTION_KEY:
+        required: true
+
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [behave, cucumber]
+    uses: ./.github/workflows/agiletest-reusable.yml
+    secrets: inherit
+    with:
+      framework: ${{ matrix.framework }}
+      project_key: ${{ inputs.PROJECT_KEY }}
+      test_execution_key: ${{ inputs.TEST_EXECUTION_KEY }}
+      inject_failure: true

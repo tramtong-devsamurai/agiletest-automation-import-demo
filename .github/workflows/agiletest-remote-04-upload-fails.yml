@@ -1,0 +1,23 @@
+# Kịch bản 4 (LỖI UPLOAD / AUTH): test pass nhưng CLIENT_SECRET sai -> bước upload lỗi.
+# Kỳ vọng: workflow failure ở bước "Upload report to AgileTest", execution KHÔNG có kết quả mới,
+# artifact report vẫn còn trên GitHub.
+name: "Remote 04 - Upload to AgileTest fails (bad credentials)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      PROJECT_KEY:
+        required: true
+        default: "V5"
+      TEST_EXECUTION_KEY:
+        required: true
+
+jobs:
+  run:
+    uses: ./.github/workflows/agiletest-reusable.yml
+    secrets: inherit
+    with:
+      framework: behave
+      project_key: ${{ inputs.PROJECT_KEY }}
+      test_execution_key: ${{ inputs.TEST_EXECUTION_KEY }}
+      bad_credentials: true

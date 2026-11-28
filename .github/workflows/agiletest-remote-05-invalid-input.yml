@@ -1,0 +1,24 @@
+# Kịch bản 5 (INPUT KHÔNG HỢP LỆ): fail nhanh khi key sai định dạng / test execution key trống.
+# Thử trigger với PROJECT_KEY="v5 " hoặc TEST_EXECUTION_KEY="abc" -> fail ở bước Validate inputs,
+# không tốn thời gian chạy test. Để trống TEST_EXECUTION_KEY thì CLI tạo execution mới.
+name: "Remote 05 - Invalid / optional inputs"
+
+on:
+  workflow_dispatch:
+    inputs:
+      PROJECT_KEY:
+        required: true
+        default: "V5"
+      TEST_EXECUTION_KEY:
+        description: "Để trống = CLI tự tạo Test Execution mới"
+        required: false
+        default: ""
+
+jobs:
+  run:
+    uses: ./.github/workflows/agiletest-reusable.yml
+    secrets: inherit
+    with:
+      framework: behave
+      project_key: ${{ inputs.PROJECT_KEY }}
+      test_execution_key: ${{ inputs.TEST_EXECUTION_KEY }}

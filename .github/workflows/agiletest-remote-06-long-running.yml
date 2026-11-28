@@ -1,0 +1,34 @@
+# Kịch bản 6 (CHẠY LÂU / CANCEL / TIMEOUT): job giữ nhiều phút để kiểm tra trạng thái "in progress",
+# hủy run giữa chừng (cancel) hoặc timeout. Đặt TIMEOUT_MINUTES < SLEEP_SECONDS/60 để ép timeout.
+name: "Remote 06 - Long running / cancel / timeout"
+
+on:
+  workflow_dispatch:
+    inputs:
+      PROJECT_KEY:
+        required: true
+        default: "V5"
+      TEST_EXECUTION_KEY:
+        required: true
+      SLEEP_SECONDS:
+        description: "Số giây chờ trước khi chạy test"
+        default: "300"
+      TIMEOUT_MINUTES:
+        description: "Timeout của job (phút)"
+        default: "10"
+
+# Trigger lại cùng execution -> hủy run cũ (test hành vi concurrency)
+concurrency:
+  group: remote-06-${{ inputs.TEST_EXECUTION_KEY }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    uses: ./.github/workflows/agiletest-reusable.yml
+    secrets: inherit
+    with:
+      framework: behave
+      project_key: ${{ inputs.PROJECT_KEY }}
+      test_execution_key: ${{ inputs.TEST_EXECUTION_KEY }}
+      sleep_seconds: ${{ fromJSON(inputs.SLEEP_SECONDS) }}
+      timeout_minutes: ${{ fromJSON(inputs.TIMEOUT_MINUTES) }}
