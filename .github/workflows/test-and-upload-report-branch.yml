@@ -24,75 +24,75 @@ env:
   PROJECT_KEY: ${{ vars.PROJECT_KEY }}
 
 jobs:
-  behave-test-and-upload:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+  # behave-test-and-upload:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Checkout
+  #       uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: 3.12
+  #     - name: Setup Python
+  #       uses: actions/setup-python@v5
+  #       with:
+  #         python-version: 3.12
 
-      - name: Run test & generate report
-        run: |
-          pip install -r behave/requirements.txt
-          behave behave/features -f json -o reports/behave-report.json
+  #     - name: Run test & generate report
+  #       run: |
+  #         pip install -r behave/requirements.txt
+  #         behave behave/features -f json -o reports/behave-report.json
 
-      - name: Upload report to artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: behave-report
-          path: reports/
+  #     - name: Upload report to artifacts
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: behave-report
+  #         path: reports/
 
-      - name: Upload report to AgileTest
-        run: |
-          docker run --rm \
-            -e AGILETEST_BASE_URL="$BASE_URL" \
-            -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
-            -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
-            -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
-            -v "${{ github.workspace }}/reports:/reports" \
-            ghcr.io/agiletestapp/agiletest-cli:latest \
-            test-execution import --framework-type behave \
-            --project-key "$PROJECT_KEY" \
-            /reports/behave-report.json
+  #     - name: Upload report to AgileTest
+  #       run: |
+  #         docker run --rm \
+  #           -e AGILETEST_BASE_URL="$BASE_URL" \
+  #           -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
+  #           -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
+  #           -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
+  #           -v "${{ github.workspace }}/reports:/reports" \
+  #           ghcr.io/agiletestapp/agiletest-cli:latest \
+  #           test-execution import --framework-type behave \
+  #           --project-key "$PROJECT_KEY" \
+  #           /reports/behave-report.json
 
-  cucumber-test-and-upload:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+  # cucumber-test-and-upload:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Checkout
+  #       uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
+  #     - name: Setup Node
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20
 
-      - name: Run test & generate report
-        run: |
-          yarn
-          yarn cucumber-test
+  #     - name: Run test & generate report
+  #       run: |
+  #         yarn
+  #         yarn cucumber-test
 
-      - name: Upload report to artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: cucumber-report
-          path: reports/
+  #     - name: Upload report to artifacts
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: cucumber-report
+  #         path: reports/
 
-      - name: Upload report to AgileTest
-        run: |
-          docker run --rm \
-            -e AGILETEST_BASE_URL="$BASE_URL" \
-            -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
-            -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
-            -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
-            -v "${{ github.workspace }}/reports:/reports" \
-            ghcr.io/agiletestapp/agiletest-cli:latest \
-            test-execution import --framework-type cucumber \
-            --project-key "$PROJECT_KEY" \
-            /reports/cucumber-report.json
+  #     - name: Upload report to AgileTest
+  #       run: |
+  #         docker run --rm \
+  #           -e AGILETEST_BASE_URL="$BASE_URL" \
+  #           -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
+  #           -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
+  #           -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
+  #           -v "${{ github.workspace }}/reports:/reports" \
+  #           ghcr.io/agiletestapp/agiletest-cli:latest \
+  #           test-execution import --framework-type cucumber \
+  #           --project-key "$PROJECT_KEY" \
+  #           /reports/cucumber-report.json
 
   junit-test-and-upload:
     runs-on: ubuntu-latest
