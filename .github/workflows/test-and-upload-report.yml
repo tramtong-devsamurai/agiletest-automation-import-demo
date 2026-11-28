@@ -1,4 +1,4 @@
-name: Test & Upload Report
+name: Test & Upload Report EXAMPLE
 
 on:
   push:

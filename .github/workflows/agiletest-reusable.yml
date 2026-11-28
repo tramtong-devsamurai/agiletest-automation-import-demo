@@ -124,7 +124,15 @@ jobs:
             testng)  F=testng-results.xml ;;
           esac
           EXTRA=()
-          [ -n "$TEST_EXECUTION_KEY" ] && EXTRA+=(--test-execution-key "$TEST_EXECUTION_KEY")
+          # AgileTest từ chối Test Execution key với behave/cucumber (400 "not supported for this framework"):
+          # hai framework BDD này map kết quả qua tag (@V5-127...) và tự tạo execution mới.
+          if [ -n "$TEST_EXECUTION_KEY" ]; then
+            if [[ "$FRAMEWORK" =~ ^(behave|cucumber)$ ]]; then
+              echo "::notice::Bỏ qua TEST_EXECUTION_KEY vì $FRAMEWORK không hỗ trợ"
+            else
+              EXTRA+=(--test-execution-key "$TEST_EXECUTION_KEY")
+            fi
+          fi
           docker run --rm \
             -e AGILETEST_BASE_URL="$BASE_URL" \
             -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
