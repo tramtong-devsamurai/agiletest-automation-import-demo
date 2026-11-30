@@ -19,3 +19,12 @@ In the workflow, we do the following:
 * Upload the test results to [AgileTest App](https://agiletest.app) using [AgileTest CLI](https://agiletestapp.github.io/agiletest-cli/) with AgileTest CLI Docker image [ghcr.io/agiletestapp/agiletest-cli](https://github.com/agiletestapp/agiletest-cli/pkgs/container/agiletest-cli)
 
 The source code of this flow: [test-and-upload-report.yml](.github/workflows/test-and-upload-report.yml).
+
+## GitLab CI
+
+Pipeline: [.gitlab-ci.yml](.gitlab-ci.yml) (upload script: [gitlab/upload_reports.sh](gitlab/upload_reports.sh)).
+
+* Stage `test`: chạy 7 framework song song, report được lưu thành artifact (kể cả khi test fail)
+* Stage `upload`: upload các report lên AgileTest bằng AgileTest CLI Docker image (Docker-in-Docker)
+* Cần cấu hình CI/CD variables: `BASE_URL`, `BASE_AUTH_URL`, `CLIENT_ID`, `CLIENT_SECRET` (masked)
+* Khi Run pipeline thủ công có thể nhập `PROJECT_KEY` và `TEST_EXECUTION_KEY`

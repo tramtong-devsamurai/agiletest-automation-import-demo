@@ -1,0 +1,103 @@
+# Pipeline GitLab tương đương .github/workflows (test-and-upload-report) và bitbucket-pipelines.yml.
+#
+# Luồng: stage "test" chạy 7 framework song song -> stage "upload" đẩy report lên AgileTest.
+#
+# CI/CD variables cần cấu hình (Settings > CI/CD > Variables):
+#   BASE_URL, BASE_AUTH_URL, CLIENT_ID, CLIENT_SECRET (nên bật Masked)
+# PROJECT_KEY và TEST_EXECUTION_KEY có thể nhập khi Run pipeline thủ công (CI/CD > Pipelines > New pipeline).
+# Lịch chạy hằng ngày: CI/CD > Schedules (ví dụ "0 0 * * *").
+
+stages: [test, upload]
+
+variables:
+  PROJECT_KEY:
+    value: "V5"
+    description: "Project key trên AgileTest/Jira"
+  TEST_EXECUTION_KEY:
+    value: ""
+    description: "Để trống -> CLI tạo test execution mới (behave/cucumber luôn tạo mới)"
+
+# ---------- Stage test ----------
+
+# Template chung: giữ report làm artifact kể cả khi test fail để stage upload vẫn có dữ liệu.
+.test:
+  stage: test
+  artifacts:
+    when: always
+    paths: [reports/]
+    expire_in: 1 week
+
+behave:
+  extends: .test
+  image: python:3.12
+  script:
+    - pip install -r behave/requirements.txt
+    - behave behave/features -f json -o reports/behave-report.json
+
+cucumber:
+  extends: .test
+  image: node:20
+  script:
+    - yarn
+    - yarn cucumber-test
+
+junit:
+  extends: .test
+  image: node:20
+  script:
+    - yarn
+    - yarn junit-test
+
+robot:
+  extends: .test
+  image: python:3.12
+  script:
+    - pip install -r robot/requirements.txt
+    - robot -A robot/robot.config
+
+nunit:
+  extends: .test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - cd nunit.test
+    - dotnet restore
+    - dotnet test --logger "nunit;LogFilePath=../reports/nunit-report.xml"
+
+xunit:
+  extends: .test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - cd xunit.test
+    - dotnet restore
+    - dotnet test --logger "xunit;LogFilePath=../reports/xunit-report.xml"
+
+testng:
+  extends: .test
+  image: maven:3-eclipse-temurin-21
+  script:
+    - cd testng.test
+    - mvn test
+
+# ---------- Stage upload ----------
+
+# Chạy dù test fail (when: always) để kết quả fail cũng được đẩy lên AgileTest.
+# Job test fail thì pipeline vẫn đỏ; job upload chỉ đỏ khi upload lỗi.
+upload:
+  stage: upload
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  when: always
+  needs:
+    - { job: behave, artifacts: true }
+    - { job: cucumber, artifacts: true }
+    - { job: junit, artifacts: true }
+    - { job: robot, artifacts: true }
+    - { job: nunit, artifacts: true }
+    - { job: xunit, artifacts: true }
+    - { job: testng, artifacts: true }
+  script:
+    - sh gitlab/upload_reports.sh
