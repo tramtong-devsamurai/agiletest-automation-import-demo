@@ -1,0 +1,91 @@
+# Pipeline Bitbucket tương đương .github/workflows (test-and-upload-report + agiletest-remote-*).
+#
+# Repository variables cần cấu hình (Repository settings > Pipelines > Repository variables):
+#   BASE_URL, BASE_AUTH_URL, CLIENT_ID, CLIENT_SECRET (secured), PROJECT_KEY
+# Lịch chạy hằng ngày (cron "0 0 * * *" bên GitHub): cấu hình ở Pipelines > Schedules (chọn branch + custom pipeline "all-frameworks").
+
+definitions:
+  services:
+    docker:
+      memory: 2048
+
+  steps:
+    - step: &behave
+        name: behave
+        image: python:3.12
+        services: [docker]
+        script: [bitbucket/run-and-upload.sh behave]
+        artifacts: [reports/**]
+    - step: &cucumber
+        name: cucumber
+        image: node:20
+        services: [docker]
+        script: [bitbucket/run-and-upload.sh cucumber]
+        artifacts: [reports/**]
+    - step: &junit
+        name: junit
+        image: node:20
+        services: [docker]
+        script: [bitbucket/run-and-upload.sh junit]
+        artifacts: [reports/**]
+    - step: &robot
+        name: robot
+        image: python:3.12
+        services: [docker]
+        script: [bitbucket/run-and-upload.sh robot]
+        artifacts: [reports/**]
+    - step: &nunit
+        name: nunit
+        image: mcr.microsoft.com/dotnet/sdk:8.0
+        services: [docker]
+        script: [bitbucket/run-and-upload.sh nunit]
+        artifacts: [reports/**]
+    - step: &xunit
+        name: xunit
+        image: mcr.microsoft.com/dotnet/sdk:8.0
+        services: [docker]
+        script: [bitbucket/run-and-upload.sh xunit]
+        artifacts: [reports/**]
+    - step: &testng
+        name: testng
+        image: maven:3-eclipse-temurin-21
+        services: [docker]
+        script: [bitbucket/run-and-upload.sh testng]
+        artifacts: [reports/**]
+
+pipelines:
+  # Tự chạy khi push (tương đương on.push.branches của GitHub): chạy cả 7 framework song song.
+  # fail-fast: false -> 1 framework fail không hủy các framework khác.
+  branches:
+    main:
+      - parallel: &all-frameworks
+          fail-fast: false
+          steps:
+            - step: *behave
+            - step: *cucumber
+            - step: *junit
+            - step: *robot
+            - step: *nunit
+            - step: *xunit
+            - step: *testng
+    test/branch-a:
+      - parallel: *all-frameworks
+
+  # Run pipeline thủ công: Pipelines > Run pipeline > chọn Custom, nhập variables
+  # (tương đương workflow_dispatch + agiletest-remote-01/02)
+  custom:
+    all-frameworks:
+      - variables: &inputs
+          - name: PROJECT_KEY
+            default: "V5"
+          - name: TEST_EXECUTION_KEY   # để trống -> CLI tạo execution mới
+      - parallel: *all-frameworks
+
+    # Chạy riêng từng framework (Bitbucket không chọn image động được nên mỗi framework 1 pipeline)
+    only-behave:   [{ variables: *inputs }, { step: *behave }]
+    only-cucumber: [{ variables: *inputs }, { step: *cucumber }]
+    only-junit:    [{ variables: *inputs }, { step: *junit }]
+    only-robot:    [{ variables: *inputs }, { step: *robot }]
+    only-nunit:    [{ variables: *inputs }, { step: *nunit }]
+    only-xunit:    [{ variables: *inputs }, { step: *xunit }]
+    only-testng:   [{ variables: *inputs }, { step: *testng }]
