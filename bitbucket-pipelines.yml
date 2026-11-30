@@ -14,43 +14,49 @@ definitions:
         name: behave
         image: python:3.12
         services: [docker]
-        script: [bitbucket/run-and-upload.sh behave]
+        script: [python3 bitbucket/run_and_upload.py behave]
         artifacts: [reports/**]
     - step: &cucumber
         name: cucumber
         image: node:20
         services: [docker]
-        script: [bitbucket/run-and-upload.sh cucumber]
+        script: [python3 bitbucket/run_and_upload.py cucumber]
         artifacts: [reports/**]
     - step: &junit
         name: junit
         image: node:20
         services: [docker]
-        script: [bitbucket/run-and-upload.sh junit]
+        script: [python3 bitbucket/run_and_upload.py junit]
         artifacts: [reports/**]
     - step: &robot
         name: robot
         image: python:3.12
         services: [docker]
-        script: [bitbucket/run-and-upload.sh robot]
+        script: [python3 bitbucket/run_and_upload.py robot]
         artifacts: [reports/**]
     - step: &nunit
         name: nunit
         image: mcr.microsoft.com/dotnet/sdk:8.0
         services: [docker]
-        script: [bitbucket/run-and-upload.sh nunit]
+        script:
+          - "command -v python3 >/dev/null || (apt-get update -qq && apt-get install -y -qq python3)"
+          - python3 bitbucket/run_and_upload.py nunit
         artifacts: [reports/**]
     - step: &xunit
         name: xunit
         image: mcr.microsoft.com/dotnet/sdk:8.0
         services: [docker]
-        script: [bitbucket/run-and-upload.sh xunit]
+        script:
+          - "command -v python3 >/dev/null || (apt-get update -qq && apt-get install -y -qq python3)"
+          - python3 bitbucket/run_and_upload.py xunit
         artifacts: [reports/**]
     - step: &testng
         name: testng
         image: maven:3-eclipse-temurin-21
         services: [docker]
-        script: [bitbucket/run-and-upload.sh testng]
+        script:
+          - "command -v python3 >/dev/null || (apt-get update -qq && apt-get install -y -qq python3)"
+          - python3 bitbucket/run_and_upload.py testng
         artifacts: [reports/**]
 
 pipelines:
