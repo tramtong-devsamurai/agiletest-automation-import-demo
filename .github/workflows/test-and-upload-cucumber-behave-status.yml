@@ -5,7 +5,7 @@ name: Cucumber & Behave Status Test & Upload
 # Lưu ý: các tag issue key (@V5-2xx) trong feature phải tồn tại sẵn trên AgileTest.
 on:
   push:
-    branches: [add-cucumber-behave-status-tests]
+    branches: [add-gherin-status-tests]
   workflow_dispatch:
 
 env:
