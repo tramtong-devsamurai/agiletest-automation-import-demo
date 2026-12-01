@@ -40,7 +40,7 @@ jobs:
           name: nunit-status-report
           path: |
             reports/
-            nunit/fixtures/
+            nunit.test/fixtures/
 
       - name: Upload generated report (Jest) to AgileTest
         run: |
@@ -53,7 +53,7 @@ jobs:
             ghcr.io/agiletestapp/agiletest-cli:latest \
             test-execution import --framework-type nunit \
             --project-key "$PROJECT_KEY" \
-            /reports/nunit-report.xml
+            /reports/nunit-status-report.xml
 
       - name: Upload handwritten fixture (all statuses) to AgileTest
         run: |
@@ -62,7 +62,7 @@ jobs:
             -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
             -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
             -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
-            -v "${{ github.workspace }}/nunit/fixtures:/fixtures" \
+            -v "${{ github.workspace }}/nunit.test/fixtures:/fixtures" \
             ghcr.io/agiletestapp/agiletest-cli:latest \
             test-execution import --framework-type nunit \
             --project-key "$PROJECT_KEY" \
