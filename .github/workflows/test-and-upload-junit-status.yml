@@ -1,0 +1,69 @@
+name: JUnit Status Test & Upload
+
+# Chạy test các status của JUnit (passed / failed / skipped / todo ...) và
+# upload lên AgileTest. Chạy tự động khi push lên branch bên dưới, hoặc chạy tay.
+on:
+  push:
+    branches: [add-junit-status-tests]
+  workflow_dispatch:
+
+env:
+  BASE_URL: ${{ vars.BASE_URL }}
+  BASE_AUTH_URL: ${{ vars.BASE_AUTH_URL }}
+  CLIENT_ID: ${{ secrets.CLIENT_ID }}
+  CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+  PROJECT_KEY: ${{ vars.PROJECT_KEY }}
+
+jobs:
+  junit-status-test-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: yarn
+
+      # Có chủ đích chứa test failed nên bỏ qua exit code để vẫn upload report
+      - name: Run status tests & generate report
+        continue-on-error: true
+        run: yarn junit-status-test
+
+      - name: Upload reports to artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-status-report
+          path: |
+            reports/
+            junit/fixtures/
+
+      - name: Upload generated report (Jest) to AgileTest
+        run: |
+          docker run --rm \
+            -e AGILETEST_BASE_URL="$BASE_URL" \
+            -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
+            -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
+            -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
+            -v "${{ github.workspace }}/reports:/reports" \
+            ghcr.io/agiletestapp/agiletest-cli:latest \
+            test-execution import --framework-type junit \
+            --project-key "$PROJECT_KEY" \
+            /reports/junit-report.xml
+
+      - name: Upload handwritten fixture (all statuses) to AgileTest
+        run: |
+          docker run --rm \
+            -e AGILETEST_BASE_URL="$BASE_URL" \
+            -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
+            -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
+            -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
+            -v "${{ github.workspace }}/junit/fixtures:/fixtures" \
+            ghcr.io/agiletestapp/agiletest-cli:latest \
+            test-execution import --framework-type junit \
+            --project-key "$PROJECT_KEY" \
+            /fixtures/junit-status-report.xml
