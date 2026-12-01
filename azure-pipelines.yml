@@ -1,0 +1,90 @@
+# Pipeline Azure DevOps tương đương .github/workflows, bitbucket-pipelines.yml và .gitlab-ci.yml.
+#
+# Mỗi framework chạy thành 1 job song song (matrix) trên agent ubuntu của Microsoft:
+# chạy test -> upload report lên AgileTest -> publish report làm artifact.
+#
+# Pipeline variables cần cấu hình (Pipelines > Edit > Variables, hoặc Library > Variable group):
+#   BASE_URL, BASE_AUTH_URL, CLIENT_ID, CLIENT_SECRET (bật "Keep this value secret")
+
+trigger:
+  branches:
+    include: [main, test/branch-a]
+
+# Lịch chạy hằng ngày (tương đương cron "0 0 * * * " bên GitHub), giờ UTC.
+schedules:
+  - cron: "0 0 * * *"
+    displayName: Daily run
+    branches:
+      include: [main]
+    always: true # chạy kể cả khi không có commit mới
+
+# Nhập khi bấm "Run pipeline" thủ công.
+parameters:
+  - name: PROJECT_KEY
+    displayName: Project key trên AgileTest/Jira
+    type: string
+    default: V5
+  - name: TEST_EXECUTION_KEY
+    displayName: Test execution key (để trống -> CLI tạo execution mới)
+    type: string
+    default: ""
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: test
+    displayName: Test and upload
+    strategy:
+      # Chạy cả 7 framework song song, 1 framework fail không hủy framework khác.
+      matrix:
+        behave: { framework: behave }
+        cucumber: { framework: cucumber }
+        junit: { framework: junit }
+        robot: { framework: robot }
+        nunit: { framework: nunit }
+        xunit: { framework: xunit }
+        testng: { framework: testng }
+    steps:
+      # Cài runtime cần cho từng framework
+      - task: UsePythonVersion@0
+        displayName: Setup Python
+        condition: in(variables.framework, 'behave', 'robot')
+        inputs: { versionSpec: "3.12" }
+
+      - task: NodeTool@0
+        displayName: Setup Node
+        condition: in(variables.framework, 'cucumber', 'junit')
+        inputs: { versionSpec: "20.x" }
+
+      - task: UseDotNet@2
+        displayName: Setup .NET
+        condition: in(variables.framework, 'nunit', 'xunit')
+        inputs: { packageType: sdk, version: "8.x" }
+
+      - task: JavaToolInstaller@0
+        displayName: Setup Java
+        condition: eq(variables.framework, 'testng')
+        inputs:
+          versionSpec: "21"
+          jdkArchitectureOption: x64
+          jdkSourceOption: PreInstalled
+
+      # Chạy test + upload report (xem bitbucket/run_and_upload.py).
+      # Script luôn upload report kể cả khi test fail, rồi mới trả exit code fail.
+      # Biến secret phải map thủ công vào env mới đọc được trong script.
+      - script: python3 bitbucket/run_and_upload.py $(framework)
+        displayName: Run $(framework) and upload to AgileTest
+        env:
+          BASE_URL: $(BASE_URL)
+          BASE_AUTH_URL: $(BASE_AUTH_URL)
+          CLIENT_ID: $(CLIENT_ID)
+          CLIENT_SECRET: $(CLIENT_SECRET)
+          PROJECT_KEY: ${{ parameters.PROJECT_KEY }}
+          TEST_EXECUTION_KEY: ${{ parameters.TEST_EXECUTION_KEY }}
+
+      # Lưu report làm artifact kể cả khi bước trên fail
+      - publish: reports
+        displayName: Publish report
+        condition: succeededOrFailed()
+        artifact: report-$(framework)

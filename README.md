@@ -28,3 +28,12 @@ Pipeline: [.gitlab-ci.yml](.gitlab-ci.yml) (upload script: [gitlab/upload_report
 * Stage `upload`: upload các report lên AgileTest bằng AgileTest CLI Docker image (Docker-in-Docker)
 * Cần cấu hình CI/CD variables: `BASE_URL`, `BASE_AUTH_URL`, `CLIENT_ID`, `CLIENT_SECRET` (masked)
 * Khi Run pipeline thủ công có thể nhập `PROJECT_KEY` và `TEST_EXECUTION_KEY`
+
+## Azure DevOps
+
+Pipeline: [azure-pipelines.yml](azure-pipelines.yml) (dùng lại [bitbucket/run_and_upload.py](bitbucket/run_and_upload.py)).
+
+* Mỗi framework chạy thành 1 job song song, chạy test rồi upload report lên AgileTest bằng AgileTest CLI Docker image
+* Report được publish thành artifact (kể cả khi test fail)
+* Cần cấu hình pipeline variables: `BASE_URL`, `BASE_AUTH_URL`, `CLIENT_ID`, `CLIENT_SECRET` (secret)
+* Khi Run pipeline thủ công có thể nhập `PROJECT_KEY` và `TEST_EXECUTION_KEY`
