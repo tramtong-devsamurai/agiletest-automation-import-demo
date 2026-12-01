@@ -1,0 +1,94 @@
+name: Cucumber & Behave Status Test & Upload
+
+# Chạy test các status của Cucumber / Behave (passed / failed / skipped / undefined ...)
+# và upload lên AgileTest. Chạy tự động khi push lên branch bên dưới, hoặc chạy tay.
+# Lưu ý: các tag issue key (@V5-2xx) trong feature phải tồn tại sẵn trên AgileTest.
+on:
+  push:
+    branches: [add-cucumber-behave-status-tests]
+  workflow_dispatch:
+
+env:
+  BASE_URL: ${{ vars.BASE_URL }}
+  BASE_AUTH_URL: ${{ vars.BASE_AUTH_URL }}
+  CLIENT_ID: ${{ secrets.CLIENT_ID }}
+  CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+  PROJECT_KEY: ${{ vars.PROJECT_KEY }}
+
+jobs:
+  cucumber-status-test-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: yarn
+
+      # Có chủ đích chứa scenario failed nên bỏ qua exit code để vẫn upload report
+      - name: Run Cucumber status tests & generate report
+        continue-on-error: true
+        run: yarn cucumber-status-test
+
+      - name: Upload report to artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-status-report
+          path: reports/cucumber-status-report.json
+
+      - name: Upload Cucumber report to AgileTest
+        run: |
+          docker run --rm \
+            -e AGILETEST_BASE_URL="$BASE_URL" \
+            -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
+            -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
+            -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
+            -v "${{ github.workspace }}/reports:/reports" \
+            ghcr.io/agiletestapp/agiletest-cli:latest \
+            test-execution import --framework-type cucumber \
+            --project-key "$PROJECT_KEY" \
+            /reports/cucumber-status-report.json
+
+  behave-status-test-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r behave/requirements.txt
+
+      - name: Run Behave status tests & generate report
+        continue-on-error: true
+        run: |
+          mkdir -p reports
+          cd behave && behave status -f json -o ../reports/behave-status-report.json
+
+      - name: Upload report to artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: behave-status-report
+          path: reports/behave-status-report.json
+
+      - name: Upload Behave report to AgileTest
+        run: |
+          docker run --rm \
+            -e AGILETEST_BASE_URL="$BASE_URL" \
+            -e AGILETEST_AUTH_BASE_URL="$BASE_AUTH_URL" \
+            -e AGILETEST_CLIENT_ID="$CLIENT_ID" \
+            -e AGILETEST_CLIENT_SECRET="$CLIENT_SECRET" \
+            -v "${{ github.workspace }}/reports:/reports" \
+            ghcr.io/agiletestapp/agiletest-cli:latest \
+            test-execution import --framework-type behave \
+            --project-key "$PROJECT_KEY" \
+            /reports/behave-status-report.json
