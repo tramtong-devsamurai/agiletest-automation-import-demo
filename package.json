@@ -2,6 +2,7 @@
   "scripts": {
     "cucumber-test": "cucumber-js --config cucumber/cucumber.config.js",
     "junit-test": "jest --config junit/jest.config.js --ci",
+    "junit-status-test": "JUNIT_STATUS_INCLUDE_FAILURES=true jest --config junit/jest.config.js --ci junit/status.test.js",
     "behave-test": "cd behave && behave --no-capture",
     "robot-test": "robot -A robot/robot.config",
     "nunit-test": "cd nunit.test && dotnet restore && dotnet test --logger \"nunit;LogFilePath=../reports/nunit-report.xml\"",

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Handwritten JUnit XML covering every status mapping in
+  https://docs.devsamurai.com/agiletest/junit-xml-report
+  Upload this file with AgileTest CLI using the junit format.
+-->
+<testsuites name="status" tests="16" failures="1" skipped="1" errors="0" time="1.7">
+  <testsuite name="Status without tag" tests="3" failures="0" skipped="0" errors="0" time="0.3" timestamp="2026-12-01T00:00:00" hostname="localhost">
+    <testcase classname="status.spec.ts" name="No tag => Passed" time="0.1"/>
+    <testcase classname="status.spec.ts" name="Tag pass => Passed" time="0.1"><pass/></testcase>
+    <testcase classname="status.spec.ts" name="Tag passed => Passed" time="0.1"><passed/></testcase>
+  </testsuite>
+
+  <testsuite name="Single status tag" tests="7" failures="1" skipped="1" errors="0" time="0.8" timestamp="2026-12-01T00:00:00" hostname="localhost">
+    <testcase classname="status.spec.ts" name="Tag failure => Failed" time="0.1">
+      <failure message="Assertion error message" type="AssertionError">at status.spec.ts:10</failure>
+    </testcase>
+    <testcase classname="status.spec.ts" name="Tag blocked => Blocked" time="0.1"><blocked/></testcase>
+    <testcase classname="status.spec.ts" name="Tag skipped => Skipped" time="0.1"><skipped/></testcase>
+    <testcase classname="status.spec.ts" name="Tag retest => Retest" time="0.1"><retest/></testcase>
+    <testcase classname="status.spec.ts" name="Tag query => Query" time="0.1"><query/></testcase>
+    <testcase classname="status.spec.ts" name="Tag todo => Todo" time="0.1"><todo/></testcase>
+    <testcase classname="status.spec.ts" name="Undefined tag => Todo" time="0.1"><unknown/></testcase>
+  </testsuite>
+
+  <testsuite name="Priority when multiple tags" tests="6" failures="0" skipped="0" errors="0" time="0.6" timestamp="2026-12-01T00:00:00" hostname="localhost">
+    <testcase classname="priority.spec.ts" name="failure + blocked + skipped => Failed" time="0.1">
+      <skipped/><blocked/><failure message="fail" type="AssertionError"/>
+    </testcase>
+    <testcase classname="priority.spec.ts" name="blocked + retest + skipped => Blocked" time="0.1">
+      <skipped/><retest/><blocked/>
+    </testcase>
+    <testcase classname="priority.spec.ts" name="retest + skipped + query => Retest" time="0.1">
+      <query/><skipped/><retest/>
+    </testcase>
+    <testcase classname="priority.spec.ts" name="skipped + query + pass => Skipped" time="0.1">
+      <pass/><query/><skipped/>
+    </testcase>
+    <testcase classname="priority.spec.ts" name="query + pass => Query" time="0.1">
+      <pass/><query/>
+    </testcase>
+    <testcase classname="priority.spec.ts" name="pass only => Passed" time="0.1">
+      <pass/>
+    </testcase>
+  </testsuite>
+</testsuites>
