@@ -6,6 +6,7 @@
     "behave-test": "cd behave && behave --no-capture",
     "robot-test": "robot -A robot/robot.config",
     "nunit-test": "cd nunit.test && dotnet restore && dotnet test --logger \"nunit;LogFilePath=../reports/nunit-report.xml\"",
+    "nunit-status-test": "cd nunit.test && dotnet restore && NUNIT_STATUS_INCLUDE_FAILURES=true dotnet test --filter \"FullyQualifiedName~StatusTests\" --logger \"nunit;LogFilePath=../reports/nunit-status-report.xml\"",
     "xunit-test": "cd xunit.test && dotnet restore && dotnet test --logger \"xunit;LogFilePath=../reports/xunit-report.xml\"",
     "testng-test": "cd testng.test && mvn test",
     "junit-java-test": "cd junit-java && mvn test"

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Handwritten NUnit 3 XML covering every result status.
+  Upload this file with AgileTest CLI using the nunit format.
+-->
+<test-run id="0" name="nunit.test.dll" testcasecount="9" total="9" passed="1" failed="2" inconclusive="1" skipped="4" warnings="1" result="Failed" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:01Z" duration="1.0">
+  <test-suite type="Assembly" name="nunit.test.dll" fullname="nunit.test.dll" total="9" passed="1" failed="2" inconclusive="1" skipped="4" warnings="1" result="Failed" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:01Z" duration="1.0">
+    <test-suite type="TestFixture" name="NUnitStatusTests" fullname="StatusTests.NUnitStatusTests" classname="StatusTests.NUnitStatusTests" total="9" passed="1" failed="2" inconclusive="1" skipped="4" warnings="1" result="Failed" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:01Z" duration="1.0">
+      <test-case name="Status_Passed" fullname="StatusTests.NUnitStatusTests.Status_Passed" methodname="Status_Passed" classname="StatusTests.NUnitStatusTests" result="Passed" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.1" asserts="1" />
+      <test-case name="Status_Failed_AssertionError" fullname="StatusTests.NUnitStatusTests.Status_Failed_AssertionError" methodname="Status_Failed_AssertionError" classname="StatusTests.NUnitStatusTests" result="Failed" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.1" asserts="1">
+        <failure>
+          <message><![CDATA[  Expected: 3
+  But was:  2
+]]></message>
+          <stack-trace><![CDATA[at StatusTests.NUnitStatusTests.Status_Failed_AssertionError() in status.test.cs:line 80]]></stack-trace>
+        </failure>
+      </test-case>
+      <test-case name="Status_Failed_ThrownError" fullname="StatusTests.NUnitStatusTests.Status_Failed_ThrownError" methodname="Status_Failed_ThrownError" classname="StatusTests.NUnitStatusTests" result="Failed" label="Error" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.1" asserts="0">
+        <failure>
+          <message><![CDATA[System.InvalidOperationException : Unexpected error]]></message>
+          <stack-trace><![CDATA[at StatusTests.NUnitStatusTests.Status_Failed_ThrownError() in status.test.cs:line 87]]></stack-trace>
+        </failure>
+      </test-case>
+      <test-case name="Status_Skipped_AssertIgnore" fullname="StatusTests.NUnitStatusTests.Status_Skipped_AssertIgnore" methodname="Status_Skipped_AssertIgnore" classname="StatusTests.NUnitStatusTests" result="Skipped" label="Ignored" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.1" asserts="0">
+        <reason>
+          <message><![CDATA[Skipped with Assert.Ignore]]></message>
+        </reason>
+      </test-case>
+      <test-case name="Status_Skipped_IgnoreAttribute" fullname="StatusTests.NUnitStatusTests.Status_Skipped_IgnoreAttribute" methodname="Status_Skipped_IgnoreAttribute" classname="StatusTests.NUnitStatusTests" result="Skipped" label="Ignored" runstate="Ignored" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.0" asserts="0">
+        <properties>
+          <property name="_SKIPREASON" value="Skipped with Ignore attribute" />
+        </properties>
+        <reason>
+          <message><![CDATA[Skipped with Ignore attribute]]></message>
+        </reason>
+      </test-case>
+      <test-case name="Status_Skipped_Explicit" fullname="StatusTests.NUnitStatusTests.Status_Skipped_Explicit" methodname="Status_Skipped_Explicit" classname="StatusTests.NUnitStatusTests" result="Skipped" label="Explicit" runstate="Explicit" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.0" asserts="0">
+        <reason>
+          <message><![CDATA[Skipped because explicit]]></message>
+        </reason>
+      </test-case>
+      <test-case name="Status_Skipped_Invalid" fullname="StatusTests.NUnitStatusTests.Status_Skipped_Invalid" methodname="Status_Skipped_Invalid" classname="StatusTests.NUnitStatusTests" result="Skipped" label="Invalid" runstate="NotRunnable" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.0" asserts="0">
+        <reason>
+          <message><![CDATA[Test method is not runnable]]></message>
+        </reason>
+      </test-case>
+      <test-case name="Status_Inconclusive" fullname="StatusTests.NUnitStatusTests.Status_Inconclusive" methodname="Status_Inconclusive" classname="StatusTests.NUnitStatusTests" result="Inconclusive" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.1" asserts="0">
+        <reason>
+          <message><![CDATA[Inconclusive result]]></message>
+        </reason>
+      </test-case>
+      <test-case name="Status_Warning" fullname="StatusTests.NUnitStatusTests.Status_Warning" methodname="Status_Warning" classname="StatusTests.NUnitStatusTests" result="Warning" start-time="2026-12-01T00:00:00Z" end-time="2026-12-01T00:00:00Z" duration="0.1" asserts="0">
+        <reason>
+          <message><![CDATA[Warning result]]></message>
+        </reason>
+      </test-case>
+    </test-suite>
+  </test-suite>
+</test-run>
